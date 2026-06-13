@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="بازدید میدانی">
+<meta name="description" content="ابزار بازدید میدانی — مرتب‌سازی مکان‌ها و ردیابی زمان">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>بازدید میدانی</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap');
+
+:root {
+  --bg: #0f0f1a;
+  --surface: #1a1a2e;
+  --surface2: #252540;
+  --surface3: #2e2e50;
+  --accent: #6c63ff;
+  --accent2: #a78bfa;
+  --green: #22c55e;
+  --green-dim: #16a34a;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --text: #f1f0ff;
+  --text2: #a9a8cc;
+  --text3: #6b6a8a;
+  --border: rgba(108,99,255,0.15);
+  --border2: rgba(108,99,255,0.3);
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Vazirmatn', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; min-height: 100dvh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ── HEADER ── */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.header-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.header-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.header-badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+/* ── CONTENT ── */
+.content { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.2s;
+  width: 100%;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-blue { background: var(--blue); color: #fff; }
+.btn-outline { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-sm {
+  padding: 8px 14px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  width: auto;
+}
+
+/* ── GPS BLOCK ── */
+.gps-row {
+  display: flex; gap: 8px; margin-bottom: 10px;
+}
+.gps-row input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: monospace;
+  font-size: 13px;
+  padding: 10px 12px;
+  direction: ltr;
+  text-align: center;
+}
+.gps-row input:focus { outline: none; border-color: var(--accent); }
+.gps-row input::placeholder { color: var(--text3); }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border: 2px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(108,99,255,0.05); }
+.upload-zone input { display: none; }
+.upload-icon { font-size: 36px; margin-bottom: 8px; }
+.upload-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.upload-sub { font-size: 12px; color: var(--text3); }
+
+/* OR divider */
+.or-div {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text3); font-size: 12px;
+}
+.or-div::before, .or-div::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── TEXTAREA ── */
+textarea.links-area {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: monospace;
+  font-size: 12px;
+  padding: 12px;
+  direction: ltr;
+  resize: vertical;
+  min-height: 80px;
+}
+textarea.links-area:focus { outline: none; border-color: var(--accent); }
+textarea.links-area::placeholder { color: var(--text3); }
+
+/* ── STATUS ── */
+.status {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.status.show { display: flex; }
+.status.info { background: rgba(59,130,246,0.12); color: #93c5fd; border: 1px solid rgba(59,130,246,0.2); }
+.status.success { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.2); }
+.status.error { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+
+/* ── PROGRESS BAR ── */
+.progress-wrap { background: var(--surface2); border-radius: 99px; height: 6px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width 0.4s; }
+
+/* ══════════════════════════════════
+   TRIP SCREEN
+══════════════════════════════════ */
+
+/* Current destination big card */
+.dest-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.dest-card::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle at top right, rgba(108,99,255,0.15), transparent 70%);
+  pointer-events: none;
+}
+.dest-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent2);
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.dest-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+.dest-meta {
+  font-size: 13px;
+  color: var(--text2);
+  margin-bottom: 16px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.dest-meta span { display: flex; align-items: center; gap: 5px; }
+
+/* Timer */
+.timer-big {
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--text);
+  font-family: 'Courier New', monospace;
+  direction: ltr;
+  text-align: center;
+  padding: 12px 0;
+  letter-spacing: 3px;
+}
+.timer-big.running { color: var(--green); }
+.timer-start-time {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text3);
+  margin-bottom: 14px;
+  font-family: monospace;
+  direction: ltr;
+}
+
+.action-row { display: flex; gap: 8px; }
+.action-row .btn { flex: 1; }
+
+.nav-btn {
+  margin-top: 10px;
+  background: rgba(108,99,255,0.12);
+  color: var(--accent2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.nav-btn:active { opacity: 0.7; }
+
+/* Queue */
+.queue-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.queue-item:last-child { border-bottom: none; }
+.queue-item.done { opacity: 0.45; }
+.queue-item.active { background: rgba(108,99,255,0.06); }
+.q-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  flex-shrink: 0;
+}
+.q-num.done { background: rgba(34,197,94,0.15); color: var(--green); }
+.q-num.active { background: var(--accent); color: #fff; }
+.q-num.pending { background: var(--surface2); color: var(--text3); }
+.q-info { flex: 1; min-width: 0; }
+.q-name { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-dist { font-size: 11px; color: var(--text3); }
+.q-time { font-size: 11px; color: var(--text2); font-family: monospace; direction: ltr; text-align: left; flex-shrink: 0; }
+
+/* ══════════════════════════════════
+   REPORT SCREEN
+══════════════════════════════════ */
+.report-header {
+  background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(167,139,250,0.1));
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+}
+.report-total-label { font-size: 12px; color: var(--accent2); font-weight: 700; letter-spacing: 0.08em; margin-bottom: 6px; }
+.report-total { font-size: 38px; font-weight: 700; font-family: monospace; direction: ltr; color: var(--text); }
+.report-date { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+.report-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+}
+.stat-num { font-size: 22px; font-weight: 700; color: var(--accent2); }
+.stat-label { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+.log-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.log-idx {
+  width: 30px; height: 30px;
+  background: rgba(34,197,94,0.15);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  color: var(--green);
+  flex-shrink: 0;
+}
+.log-body { flex: 1; min-width: 0; }
+.log-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.log-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 3px; }
+.log-field { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 4px; }
+.log-field span { color: var(--text2); font-family: monospace; direction: ltr; }
+.log-dur-badge {
+  display: inline-block;
+  background: rgba(108,99,255,0.15);
+  color: var(--accent2);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 99px;
+  margin-top: 5px;
+  font-family: monospace;
+  direction: ltr;
+}
+
+/* ── SPINNER ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ── PULSE DOT ── */
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+.pulse-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 1.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  display: none;
+  background: rgba(108,99,255,0.12);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--accent2);
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.install-banner.show { display: flex; }
+
+/* ── EMPTY ── */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text3);
+  font-size: 14px;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: none;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 8px 0 env(safe-area-inset-bottom, 8px);
+  position: sticky;
+  bottom: 0;
+}
+.bottom-nav.show { display: grid; }
+.nav-tab {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px; padding: 6px;
+  background: none; border: none;
+  color: var(--text3); font-family: inherit; font-size: 10px; cursor: pointer;
+}
+.nav-tab.active { color: var(--accent2); }
+.nav-tab .icon { font-size: 20px; }
+
+/* ── SCROLLABLE LIST ── */
+.scroll-list { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════
+     SCREEN 1: SETUP
+════════════════════════════════ -->
+<div id="screen-setup" class="screen active">
+  <div class="header">
+    <div>
+      <div class="header-title">📍 بازدید میدانی</div>
+      <div class="header-sub">مرتب‌سازی + ردیابی زمان</div>
+    </div>
+    <div id="install-btn-header" class="btn btn-outline btn-sm" style="display:none;width:auto" onclick="installPWA()">⬇ نصب</div>
+  </div>
+
+  <div class="content">
+
+    <!-- GPS -->
+    <div class="card">
+      <div class="card-label">📡 موقعیت فعلی شما</div>
+      <div class="gps-row">
+        <input type="number" id="inp-lat" placeholder="عرض (lat)" step="any">
+        <input type="number" id="inp-lng" placeholder="طول (lng)" step="any">
+      </div>
+      <button class="btn btn-outline" onclick="getGPS()">
+        <span>📍</span> دریافت خودکار از GPS
+      </button>
+      <div id="gps-status" class="status" style="margin-top:10px"></div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="card">
+      <div class="card-label">📂 بارگذاری لینک‌ها</div>
+
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="handleDrop(event)">
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv,.txt" onchange="handleFile(this.files[0])">
+        <div class="upload-icon">📊</div>
+        <div class="upload-title">فایل اکسل یا CSV انتخاب کنید</div>
+        <div class="upload-sub">یا بکشید و رها کنید&ensp;·&ensp;xlsx, xls, csv, txt</div>
+      </div>
+
+      <div class="or-div" style="margin:14px 0">یا</div>
+
+      <div class="card-label" style="margin-bottom:6px">لینک‌ها را مستقیم وارد کنید</div>
+      <textarea class="links-area" id="links-area" rows="4"
+        placeholder="https://nshn.ir/abc123&#10;https://nshn.ir/def456&#10;https://nshn.ir/ghi789"></textarea>
+    </div>
+
+    <div id="parse-status" class="status"></div>
+    <div id="progress-wrap" class="progress-wrap" style="display:none">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <button class="btn btn-accent" id="start-btn" onclick="startProcess()">
+      <span>🗺</span> مرتب‌سازی و شروع سفر
+    </button>
+
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SCREEN 2: TRIP
+════════════════════════════════ -->
+<div id="screen-trip" class="screen">
+  <div class="header">
+    <div>
+      <div class="header-title" id="trip-header-title">در مسیر</div>
+      <div class="header-sub" id="trip-header-sub"></div>
+    </div>
+    <div class="header-badge" id="trip-badge">۱/۱</div>
+  </div>
+
+  <div class="content" style="padding-bottom: 6px;">
+
+    <!-- Current destination -->
+    <div class="dest-card" id="dest-card">
+      <div class="dest-eyebrow" id="dest-eyebrow">مقصد فعلی</div>
+      <div class="dest-name" id="dest-name">—</div>
+      <div class="dest-meta" id="dest-meta"></div>
+
+      <div class="timer-big" id="timer-big">00:00:00</div>
+      <div class="timer-start-time" id="timer-start-time">&nbsp;</div>
+
+      <div class="action-row">
+        <button class="btn btn-green" id="btn-start-leg" onclick="startLeg()">▶ شروع حرکت</button>
+        <button class="btn btn-accent" id="btn-arrived" onclick="markArrived()" disabled>🏁 رسیدم</button>
+      </div>
+      <button class="nav-btn" onclick="openNeshan()">🗺 مسیریابی در نشان</button>
+    </div>
+
+    <!-- Queue -->
+    <div class="card-label" style="padding: 0 2px">صف مکان‌ها</div>
+    <div class="queue-card" id="queue-list"></div>
+
+  </div>
+
+  <div class="bottom-nav show">
+    <button class="nav-tab active" onclick="showTab('trip')">
+      <span class="icon">🗺</span><span>سفر</span>
+    </button>
+    <button class="nav-tab" onclick="showTab('report')">
+      <span class="icon">📋</span><span>گزارش</span>
+    </button>
+    <button class="nav-tab" onclick="resetApp()">
+      <span class="icon">🔄</span><span>شروع مجدد</span>
+    </button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SCREEN 3: REPORT (tab inside trip)
+════════════════════════════════ -->
+<div id="screen-report" class="screen">
+  <div class="header">
+    <div>
+      <div class="header-title">📋 گزارش سفر</div>
+      <div class="header-sub" id="report-date-header"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="report-header">
+      <div class="report-total-label">مجموع زمان کاری امروز</div>
+      <div class="report-total" id="report-total">—</div>
+      <div class="report-date" id="report-date-sub"></div>
+    </div>
+
+    <div class="report-stats">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-done">۰</div>
+        <div class="stat-label">مکان بازدیدشده</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-remain">۰</div>
+        <div class="stat-label">مکان باقی‌مانده</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-avg">—</div>
+        <div class="stat-label">میانگین هر توقف</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-first">—</div>
+        <div class="stat-label">شروع کار</div>
+      </div>
+    </div>
+
+    <div class="card-label" style="padding: 0 2px">جزئیات توقف‌ها</div>
+    <div class="scroll-list" id="log-list"></div>
+
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline" onclick="exportTXT()">⬇ دریافت گزارش (txt)</button>
+      <button class="btn btn-outline" onclick="exportCSV()">⬇ گزارش (csv)</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav show">
+    <button class="nav-tab" onclick="showTab('trip')">
+      <span class="icon">🗺</span><span>سفر</span>
+    </button>
+    <button class="nav-tab active" onclick="showTab('report')">
+      <span class="icon">📋</span><span>گزارش</span>
+    </button>
+    <button class="nav-tab" onclick="resetApp()">
+      <span class="icon">🔄</span><span>شروع مجدد</span>
+    </button>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+/* ══════════════════════════════════════
+   STATE
+══════════════════════════════════════ */
+let userLat = null, userLng = null;
+let places = [];       // sorted place objects
+let currentIdx = 0;
+let logs = [];         // {idx, name, url, dist, startWall, arrivalWall, elapsed}
+let legStartTime = null;
+let legStartWall = null;
+let timerInterval = null;
+let tripStartWall = null;
+let deferredInstall = null;
+
+/* ══════════════════════════════════════
+   PWA / SERVICE WORKER
+══════════════════════════════════════ */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById('install-btn-header').style.display = 'flex';
+});
+function installPWA() {
+  if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; }
+}
+
+/* ══════════════════════════════════════
+   HELPERS
+══════════════════════════════════════ */
+function fmtTime(d) {
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+function fmtTimeS(d) {
+  return fmtTime(d) + ':' + d.getSeconds().toString().padStart(2,'0');
+}
+function fmtElapsed(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  return h.toString().padStart(2,'0') + ':' + m.toString().padStart(2,'0') + ':' + sc.toString().padStart(2,'0');
+}
+function fmtDuration(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  if (h > 0) return h + 'h ' + m + 'm ' + sc + 's';
+  if (m > 0) return m + 'دقیقه ' + sc + 'ثانیه';
+  return sc + 'ثانیه';
+}
+function fmtDist(km) {
+  if (km == null) return '—';
+  if (km < 1) return Math.round(km * 1000) + ' متر';
+  return km.toFixed(1) + ' km';
+}
+function haversine(la1, ln1, la2, ln2) {
+  const R = 6371, r = Math.PI / 180;
+  const dlat = (la2 - la1) * r, dlng = (ln2 - ln1) * r;
+  const a = Math.sin(dlat/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dlng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function setStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = 'status show ' + type;
+  el.innerHTML = msg;
+}
+function hideStatus(id) {
+  document.getElementById(id).className = 'status';
+}
+function toFarsiNum(n) {
+  return String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+}
+
+/* ══════════════════════════════════════
+   GPS
+══════════════════════════════════════ */
+function getGPS() {
+  setStatus('gps-status', '<div class="spinner"></div> در حال دریافت موقعیت...', 'info');
+  if (!navigator.geolocation) {
+    setStatus('gps-status', '⚠ مرورگر از GPS پشتیبانی نمی‌کند. مختصات را دستی وارد کنید.', 'error');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLat = pos.coords.latitude;
+    userLng = pos.coords.longitude;
+    document.getElementById('inp-lat').value = userLat.toFixed(6);
+    document.getElementById('inp-lng').value = userLng.toFixed(6);
+    setStatus('gps-status', '✓ موقعیت دریافت شد: ' + userLat.toFixed(5) + ', ' + userLng.toFixed(5), 'success');
+  }, err => {
+    let msg = '⚠ ';
+    if (err.code === 1) msg += 'دسترسی GPS رد شد. مختصات را دستی وارد کنید.';
+    else msg += 'موقعیت در دسترس نیست. مختصات را دستی وارد کنید.';
+    setStatus('gps-status', msg, 'error');
+  }, { enableHighAccuracy: true, timeout: 12000 });
+}
+
+/* ══════════════════════════════════════
+   FILE HANDLING
+══════════════════════════════════════ */
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+
+  if (ext === 'txt' || ext === 'csv') {
+    reader.onload = e => {
+      const lines = e.target.result.split(/\r?\n/).map(s => s.trim()).filter(s => s.startsWith('http'));
+      if (lines.length) {
+        document.getElementById('links-area').value = lines.join('\n');
+        setStatus('parse-status', '✓ ' + lines.length + ' لینک از فایل بارگذاری شد', 'success');
+      } else {
+        setStatus('parse-status', '⚠ لینکی در فایل یافت نشد', 'error');
+      }
+    };
+    reader.readAsText(file);
+
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'binary' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        const links = [];
+        data.forEach(row => {
+          row.forEach(cell => {
+            const s = String(cell || '').trim();
+            if (s.startsWith('http')) links.push(s);
+          });
+        });
+        if (links.length) {
+          document.getElementById('links-area').value = links.join('\n');
+          setStatus('parse-status', '✓ ' + links.length + ' لینک از اکسل بارگذاری شد', 'success');
+        } else {
+          setStatus('parse-status', '⚠ لینکی در فایل اکسل یافت نشد', 'error');
+        }
+      } catch(err) {
+        setStatus('parse-status', '⚠ خطا در خواندن فایل اکسل: ' + err.message, 'error');
+      }
+    };
+    reader.readAsBinaryString(file);
+  }
+
+  document.getElementById('upload-zone').querySelector('.upload-title').textContent = '✓ ' + file.name;
+}
+
+/* ══════════════════════════════════════
+   FETCH PLACE DATA
+══════════════════════════════════════ */
+function extractCoords(html) {
+  const m = html.match(/data-ssr-loc="([0-9.]+),([0-9.]+)"/);
+  if (m) return { lng: parseFloat(m[1]), lat: parseFloat(m[2]) };
+  return null;
+}
+function extractName(html, url) {
+  const t = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  if (t && t[1].trim()) return t[1].trim();
+  const og = html.match(/property="og:title"\s+content="([^"]+)"/i);
+  if (og) return og[1];
+  return url.split('/').pop() || url;
+}
+function extractDesc(html) {
+  const m = html.match(/property="og:description"\s+content="([^"]+)"/i);
+  if (m) return m[1];
+  return '';
+}
+
+async function fetchPlace(url) {
+  const proxies = [
+    'https://api.allorigins.win/get?url=' + encodeURIComponent(url),
+    'https://corsproxy.io/?' + encodeURIComponent(url),
+  ];
+  for (const p of proxies) {
+    try {
+      const r = await fetch(p, { signal: AbortSignal.timeout(9000) });
+      if (!r.ok) continue;
+      const data = await r.json().catch(() => r.text().then(t => ({ contents: t })));
+      const html = data.contents || data;
+      if (typeof html === 'string' && html.length > 100) return html;
+    } catch(e) {}
+  }
+  return null;
+}
+
+/* ══════════════════════════════════════
+   MAIN PROCESS
+══════════════════════════════════════ */
+async function startProcess() {
+  const latV = parseFloat(document.getElementById('inp-lat').value);
+  const lngV = parseFloat(document.getElementById('inp-lng').value);
+  if (!isNaN(latV)) userLat = latV;
+  if (!isNaN(lngV)) userLng = lngV;
+
+  const raw = document.getElementById('links-area').value.trim();
+  const lines = [...new Set(raw.split('\n').map(s => s.trim()).filter(s => s.startsWith('http')))];
+
+  if (!lines.length) {
+    setStatus('parse-status', '⚠ لینکی وارد نشده یا فایل بارگذاری نشده.', 'error');
+    return;
+  }
+
+  document.getElementById('start-btn').disabled = true;
+  document.getElementById('progress-wrap').style.display = 'block';
+  setStatus('parse-status', '<div class="spinner"></div> در حال دریافت اطلاعات مکان‌ها...', 'info');
+
+  const fetched = [];
+  for (let i = 0; i < lines.length; i++) {
+    const pct = Math.round((i / lines.length) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    setStatus('parse-status',
+      '<div class="spinner"></div> پردازش ' + (i+1) + ' از ' + lines.length + ' — ' + pct + '%',
+      'info');
+
+    const url = lines[i];
+    try {
+      const html = await fetchPlace(url);
+      if (!html) { fetched.push({ url, name: 'لینک ' + (i+1), error: true }); continue; }
+      const coords = extractCoords(html);
+      const name = extractName(html, url);
+      const desc = extractDesc(html);
+      if (coords) {
+        const dist = (userLat && userLng) ? haversine(userLat, userLng, coords.lat, coords.lng) : null;
+        fetched.push({ url, name, desc, lat: coords.lat, lng: coords.lng, dist });
+      } else {
+        fetched.push({ url, name, desc, error: true });
+      }
+    } catch(e) {
+      fetched.push({ url, name: 'لینک ' + (i+1), error: true });
+    }
+  }
+
+  document.getElementById('progress-bar').style.width = '100%';
+
+  const valid = fetched.filter(p => !p.error && p.lat);
+  const failed = fetched.filter(p => p.error || !p.lat);
+
+  if (userLat && userLng) {
+    valid.sort((a, b) => (a.dist || 9999) - (b.dist || 9999));
+  }
+
+  places = valid.concat(failed);
+  currentIdx = 0;
+  logs = [];
+  tripStartWall = null;
+  legStartTime = null;
+
+  if (!valid.length) {
+    setStatus('parse-status', '⚠ هیچ مکانی از لینک‌ها استخراج نشد. لینک‌ها را بررسی کنید.', 'error');
+    document.getElementById('start-btn').disabled = false;
+    return;
+  }
+
+  let msg = '✓ ' + valid.length + ' مکان مرتب‌سازی شد';
+  if (failed.length) msg += ' · ' + failed.length + ' لینک ناموفق';
+  setStatus('parse-status', msg, 'success');
+
+  setTimeout(() => goToTrip(), 400);
+}
+
+/* ══════════════════════════════════════
+   TRIP SCREEN
+══════════════════════════════════════ */
+function goToTrip() {
+  showScreen('trip');
+  renderCurrentDest();
+  renderQueue();
+  updateTripHeader();
+}
+
+function renderCurrentDest() {
+  if (currentIdx >= places.length) { finishTrip(); return; }
+
+  clearInterval(timerInterval);
+  timerInterval = null;
+  legStartTime = null;
+  legStartWall = null;
+
+  document.getElementById('timer-big').textContent = '00:00:00';
+  document.getElementById('timer-big').className = 'timer-big';
+  document.getElementById('timer-start-time').innerHTML = '&nbsp;';
+  document.getElementById('btn-start-leg').disabled = false;
+  document.getElementById('btn-arrived').disabled = true;
+
+  const p = places[currentIdx];
+  document.getElementById('dest-eyebrow').textContent = 'مقصد ' + (currentIdx + 1) + ' از ' + places.filter(x => !x.error).length;
+  document.getElementById('dest-name').textContent = p.name;
+
+  let meta = '';
+  if (p.dist != null) meta += '<span>📏 ' + fmtDist(p.dist) + '</span>';
+  if (p.desc) meta += '<span>📝 ' + escHtml(p.desc.substring(0, 60)) + '</span>';
+  document.getElementById('dest-meta').innerHTML = meta;
+}
+
+function updateTripHeader() {
+  const done = logs.length;
+  const total = places.filter(p => !p.error).length;
+  document.getElementById('trip-badge').textContent = toFarsiNum(done) + '/' + toFarsiNum(total);
+  document.getElementById('trip-header-sub').textContent = done + ' بازدیدشده · ' + (total - done) + ' باقی‌مانده';
+}
+
+function startLeg() {
+  if (legStartTime) return;
+  legStartTime = Date.now();
+  legStartWall = new Date();
+  if (!tripStartWall) tripStartWall = legStartWall;
+
+  document.getElementById('btn-start-leg').disabled = true;
+  document.getElementById('btn-arrived').disabled = false;
+  document.getElementById('timer-big').className = 'timer-big running';
+  document.getElementById('timer-start-time').textContent = 'شروع: ' + fmtTimeS(legStartWall);
+
+  timerInterval = setInterval(() => {
+    document.getElementById('timer-big').textContent = fmtElapsed(Date.now() - legStartTime);
+    renderQueue(); // update live timer in queue
+  }, 1000);
+}
+
+function markArrived() {
+  if (!legStartTime) return;
+  clearInterval(timerInterval);
+  timerInterval = null;
+
+  const arrWall = new Date();
+  const elapsed = Date.now() - legStartTime;
+  const p = places[currentIdx];
+
+  logs.push({
+    idx: currentIdx,
+    name: p.name,
+    url: p.url,
+    dist: p.dist,
+    desc: p.desc || '',
+    startWall: legStartWall,
+    arrivalWall: arrWall,
+    elapsed
+  });
+
+  currentIdx++;
+  updateTripHeader();
+  renderQueue();
+  renderCurrentDest();
+  renderReport();
+
+  if (currentIdx < places.length) {
+    setTimeout(() => {
+      const next = places[currentIdx];
+      if (next && next.lat) openNeshanFor(next);
+    }, 500);
+  }
+}
+
+function openNeshan() {
+  if (currentIdx < places.length) openNeshanFor(places[currentIdx]);
+}
+function openNeshanFor(p) {
+  if (!p || !p.lat) return;
+  const url = 'https://neshan.org/maps/directions/' + (userLat ? userLat+','+userLng+'/' : '') + p.lat + ',' + p.lng;
+  window.open(url, '_blank');
+}
+
+function renderQueue() {
+  const list = document.getElementById('queue-list');
+  const valid = places.filter(p => !p.error);
+  list.innerHTML = '';
+  valid.forEach((p, i) => {
+    const log = logs.find(l => l.idx === places.indexOf(p));
+    const isActive = places.indexOf(p) === currentIdx;
+    const isDone = !!log;
+    const item = document.createElement('div');
+    item.className = 'queue-item' + (isDone ? ' done' : '') + (isActive ? ' active' : '');
+
+    let numClass = isDone ? 'done' : (isActive ? 'active' : 'pending');
+    let numContent = isDone ? '✓' : (isActive ? '▶' : (i + 1));
+
+    let timeHtml = '';
+    if (log) {
+      timeHtml = fmtTime(log.startWall) + '→' + fmtTime(log.arrivalWall);
+    } else if (isActive && legStartTime) {
+      timeHtml = fmtTime(legStartWall) + '→…';
+    }
+
+    item.innerHTML =
+      '<div class="q-num ' + numClass + '">' + numContent + '</div>' +
+      '<div class="q-info">' +
+        '<div class="q-name">' + escHtml(p.name) + '</div>' +
+        '<div class="q-dist">' + (p.dist != null ? fmtDist(p.dist) : '—') + '</div>' +
+      '</div>' +
+      '<div class="q-time">' + timeHtml + '</div>';
+    list.appendChild(item);
+  });
+}
+
+function finishTrip() {
+  document.getElementById('dest-card').innerHTML =
+    '<div style="text-align:center;padding:20px">' +
+    '<div style="font-size:48px;margin-bottom:10px">🎉</div>' +
+    '<div style="font-size:18px;font-weight:700;color:var(--green)">همه مکان‌ها بازدید شد!</div>' +
+    '<div style="font-size:13px;color:var(--text2);margin-top:8px">به تب گزارش بروید</div>' +
+    '</div>';
+  renderReport();
+  showTab('report');
+}
+
+/* ══════════════════════════════════════
+   REPORT
+══════════════════════════════════════ */
+function renderReport() {
+  const today = new Date().toLocaleDateString('fa-IR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('report-date-header').textContent = today;
+  document.getElementById('report-date-sub').textContent = today;
+
+  let totalMs = 0;
+  logs.forEach(l => totalMs += l.elapsed);
+  document.getElementById('report-total').textContent = fmtElapsed(totalMs);
+
+  const done = logs.length;
+  const remain = places.filter(p => !p.error).length - done;
+  document.getElementById('stat-done').textContent = toFarsiNum(done);
+  document.getElementById('stat-remain').textContent = toFarsiNum(remain);
+  document.getElementById('stat-avg').textContent = done ? fmtDuration(Math.round(totalMs / done)) : '—';
+  document.getElementById('stat-first').textContent = tripStartWall ? fmtTime(tripStartWall) : '—';
+
+  const list = document.getElementById('log-list');
+  list.innerHTML = '';
+  if (!logs.length) {
+    list.innerHTML = '<div class="empty">هنوز هیچ بازدیدی ثبت نشده</div>';
+    return;
+  }
+  logs.forEach((l, i) => {
+    const item = document.createElement('div');
+    item.className = 'log-item';
+    item.innerHTML =
+      '<div class="log-idx">' + (i + 1) + '</div>' +
+      '<div class="log-body">' +
+        '<div class="log-name">' + escHtml(l.name) + '</div>' +
+        '<div class="log-row">' +
+          '<div class="log-field">▶ شروع: <span>' + fmtTime(l.startWall) + '</span></div>' +
+          '<div class="log-field">🏁 رسیدن: <span>' + fmtTime(l.arrivalWall) + '</span></div>' +
+          (l.dist != null ? '<div class="log-field">📏 <span>' + fmtDist(l.dist) + '</span></div>' : '') +
+        '</div>' +
+        '<div class="log-dur-badge">' + fmtElapsed(l.elapsed) + '</div>' +
+      '</div>';
+    list.appendChild(item);
+  });
+}
+
+/* ══════════════════════════════════════
+   EXPORT
+══════════════════════════════════════ */
+function exportTXT() {
+  let t = 'گزارش بازدید میدانی\n';
+  t += 'تاریخ: ' + new Date().toLocaleDateString('fa-IR') + '\n';
+  t += '='.repeat(45) + '\n\n';
+  let total = 0;
+  logs.forEach((l, i) => {
+    total += l.elapsed;
+    t += (i+1) + '. ' + l.name + '\n';
+    t += '   شروع:   ' + fmtTime(l.startWall) + '\n';
+    t += '   رسیدن:  ' + fmtTime(l.arrivalWall) + '\n';
+    t += '   مدت:    ' + fmtElapsed(l.elapsed) + '\n';
+    if (l.dist != null) t += '   فاصله:  ' + fmtDist(l.dist) + '\n';
+    if (l.url) t += '   لینک:   ' + l.url + '\n';
+    t += '\n';
+  });
+  t += '='.repeat(45) + '\n';
+  t += 'مجموع زمان: ' + fmtElapsed(total) + '\n';
+  download(t, 'visit-report-' + dateSuffix() + '.txt', 'text/plain');
+}
+
+function exportCSV() {
+  let csv = 'ردیف,نام مکان,شروع,رسیدن,مدت (ثانیه),فاصله,لینک\n';
+  logs.forEach((l, i) => {
+    csv += [i+1, '"'+l.name+'"', fmtTime(l.startWall), fmtTime(l.arrivalWall),
+      Math.round(l.elapsed/1000), l.dist != null ? fmtDist(l.dist) : '', l.url].join(',') + '\n';
+  });
+  download('\uFEFF' + csv, 'visit-report-' + dateSuffix() + '.csv', 'text/csv');
+}
+
+function dateSuffix() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth()+1).toString().padStart(2,'0') + '-' + d.getDate().toString().padStart(2,'0');
+}
+function download(content, filename, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = filename;
+  a.click();
+}
+
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  if (name === 'trip') document.getElementById('screen-trip').classList.add('active');
+  else if (name === 'report') { renderReport(); document.getElementById('screen-report').classList.add('active'); }
+  else document.getElementById('screen-setup').classList.add('active');
+}
+function showTab(name) {
+  showScreen(name);
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.getAttribute('onclick') && t.getAttribute('onclick').includes("'"+name+"'")) t.classList.add('active');
+  });
+}
+function resetApp() {
+  if (!confirm('سفر جاری پاک می‌شود. ادامه می‌دهید؟')) return;
+  clearInterval(timerInterval);
+  places = []; logs = []; currentIdx = 0;
+  legStartTime = null; tripStartWall = null;
+  document.getElementById('start-btn').disabled = false;
+  document.getElementById('progress-wrap').style.display = 'none';
+  document.getElementById('links-area').value = '';
+  document.getElementById('upload-zone').querySelector('.upload-title').textContent = 'فایل اکسل یا CSV انتخاب کنید';
+  hideStatus('parse-status');
+  showScreen('setup');
+}
+
+// Save/restore state so refresh doesn't wipe everything
+function saveState() {
+  try {
+    sessionStorage.setItem('fv_state', JSON.stringify({
+      places, currentIdx, logs,
+      userLat, userLng,
+      legStartTime, legStartWall: legStartWall?.toISOString(),
+      tripStartWall: tripStartWall?.toISOString()
+    }));
+  } catch(e) {}
+}
+function restoreState() {
+  try {
+    const s = sessionStorage.getItem('fv_state');
+    if (!s) return;
+    const st = JSON.parse(s);
+    if (!st.places?.length) return;
+    places = st.places; currentIdx = st.currentIdx; logs = st.logs;
+    userLat = st.userLat; userLng = st.userLng;
+    if (st.legStartWall) legStartWall = new Date(st.legStartWall);
+    if (st.tripStartWall) tripStartWall = new Date(st.tripStartWall);
+    // resume timer if was mid-leg
+    if (st.legStartTime && currentIdx < places.length) {
+      legStartTime = st.legStartTime;
+      document.getElementById('btn-start-leg').disabled = true;
+      document.getElementById('btn-arrived').disabled = false;
+      document.getElementById('timer-big').className = 'timer-big running';
+      document.getElementById('timer-start-time').textContent = 'شروع: ' + fmtTimeS(legStartWall);
+      timerInterval = setInterval(() => {
+        document.getElementById('timer-big').textContent = fmtElapsed(Date.now() - legStartTime);
+        renderQueue();
+      }, 1000);
+    }
+    goToTrip();
+  } catch(e) {}
+}
+setInterval(saveState, 5000);
+window.addEventListener('load', restoreState);
+</script>
+</body>
+</html>
